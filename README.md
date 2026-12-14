@@ -294,6 +294,8 @@ Abhay Upadhyay
 GitHub:
 https://github.com/AbhayUpadhyay1112
 
+Live Project Link: https://ai-powered-resume-analysis-rag-chatbot-gs4ijvbifn5dfxvmxwbrwt.streamlit.app/
+
 LinkedIn:
 https://linkedin.com/in/abhay-upadhyay
 
