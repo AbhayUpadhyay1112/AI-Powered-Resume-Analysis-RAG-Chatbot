@@ -9,10 +9,30 @@ from utils.vector_store import get_vector_store
 
 load_dotenv()
 
-# Gemini Client
-client = genai.Client(
-    api_key=os.getenv("GOOGLE_API_KEY")
-)
+
+
+import os
+import streamlit as st
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+
+# Get API key from Streamlit Cloud Secrets or local .env
+try:
+    api_key = st.secrets.get("GOOGLE_API_KEY")
+except Exception:
+    api_key = None
+
+api_key = api_key or os.getenv("GOOGLE_API_KEY")
+
+if not api_key:
+    st.error("Gemini API key is missing. Please configure GOOGLE_API_KEY in Streamlit Secrets.")
+    st.stop()
+
+# Initialize Gemini client
+client = genai.Client(api_key=api_key)
+
 
 
 def retrieve_docs(query, k=8):
@@ -268,7 +288,37 @@ Resume:
 
             time.sleep(5)
 
+
+    # Gemini API request with retry and actual error reporting
+    last_error = None
+
+    for attempt in range(5):
+        try:
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt
+            )
+
+            answer = (response.text or "").strip()
+
+            if not answer:
+                answer = "No response generated."
+
+            return answer, docs
+
+        except Exception as e:
+            last_error = e
+
+            print(
+                f"Gemini attempt {attempt + 1} failed: "
+                f"{type(e).__name__}: {e}"
+            )
+
+            if attempt < 4:
+                time.sleep(2 ** attempt)
+
     return (
-        "Gemini is currently busy (503). Please try again after a few minutes.",
+        f"Gemini API request failed after 5 attempts. "
+        f"Actual error: {type(last_error).__name__}: {last_error}",
         docs
     )
